@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MP3-Upload</title>
+<style>
+:root{color-scheme:light;--bg:#eef1f7;--card:#fff;--text:#1c2140;--accent:#4338ca;--on:#fff}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#14172b;--card:#202440;--text:#eef0ff;--accent:#a5b4fc;--on:#14172b}}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:48px 16px}
+h1{font-size:2.4rem;margin:0 0 8px}
+#zone{display:block;margin:24px 0;padding:48px 16px;text-align:center;background:var(--card);border:2px dashed var(--accent);border-radius:16px;cursor:pointer}
+#zone.over,#zone:focus-within{outline:3px solid var(--accent)}
+#datei{position:absolute;opacity:0;width:1px;height:1px}
+.knopf{display:inline-block;margin-top:12px;padding:10px 20px;border-radius:8px;background:var(--accent);color:var(--on)}
+ul{list-style:none;padding:0}
+li{background:var(--card);border-radius:12px;padding:16px;margin-bottom:12px;overflow-wrap:anywhere}
+audio{width:100%;margin-top:8px}
+li button{background:none;border:0;padding:8px 0 0;color:var(--accent);font:inherit;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+  <h1>Deine MP3s</h1>
+  <p>Füge Dateien hinzu und hör sie direkt an.</p>
+  <label id="zone">
+    Zieh deine MP3-Dateien hierher<br>
+    <span class="knopf">Dateien auswählen</span>
+    <input id="datei" type="file" accept=".mp3,audio/mpeg" multiple>
+  </label>
+  <p id="meldung" role="status">Noch keine Dateien hinzugefügt.</p>
+  <ul id="liste"></ul>
+</main>
+<script>
+const zone = document.getElementById('zone');
+const datei = document.getElementById('datei');
+const liste = document.getElementById('liste');
+const meldung = document.getElementById('meldung');
+
+function hinzufuegen(dateien) {
+  let abgelehnt = 0;
+  for (const f of dateien) {
+    if (!f.name.toLowerCase().endsWith('.mp3')) { abgelehnt++; continue; }
+    const li = document.createElement('li');
+    const name = document.createElement('div');
+    name.textContent = `${f.name} (${(f.size / 1048576).toFixed(1)} MB)`;
+    const audio = document.createElement('audio');
+    audio.controls = true;
+    audio.src = URL.createObjectURL(f);
+    const weg = document.createElement('button');
+    weg.textContent = 'Entfernen';
+    weg.onclick = () => { URL.revokeObjectURL(audio.src); li.remove(); status(0); };
+    li.append(name, audio, weg);
+    liste.append(li);
+  }
+  status(abgelehnt);
+}
+function status(abgelehnt) {
+  const n = liste.children.length;
+  meldung.textContent = (n ? `Dateien in der Liste: ${n}` : 'Noch keine Dateien hinzugefügt.')
+    + (abgelehnt ? ` Übersprungen, weil keine MP3: ${abgelehnt}` : '');
+}
+datei.onchange = () => { hinzufuegen(datei.files); datei.value = ''; };
+for (const typ of ['dragover', 'drop']) {
+  window.addEventListener(typ, e => e.preventDefault());
+}
+zone.ondragover = () => zone.classList.add('over');
+zone.ondragleave = () => zone.classList.remove('over');
+zone.ondrop = e => { zone.classList.remove('over'); hinzufuegen(e.dataTransfer.files); };
+</script>
+</body>
+</html>
